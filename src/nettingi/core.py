@@ -51,7 +51,9 @@ class mitigateRFI:
         # do all the rfi mitigation steps
 
         pp = psutil.Process(os.getpid())
-        # mempool = cp.get_default_memory_pool()
+        mempool = cp.get_default_memory_pool()
+        with cp.cuda.Device(0):
+            mempool.set_limit(fraction=0.95)
 
         start_time = time.time()
         if self.output_bool:
@@ -344,6 +346,8 @@ class mitigateRFI:
         # umm... done?
         end_time = time.time()
         dur = np.around((end_time - start_time) / 60, 2)
+
+        mempool.free_all_blocks()
 
         print(f"Duration: {dur} minutes")
 
