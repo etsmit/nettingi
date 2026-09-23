@@ -517,7 +517,7 @@ def raw2spec_god(resolution, gr, det, outfile, mask=None):
 
     gr.reset_index()
     for bb in tqdm(range(gr.n_blocks)):
-        print(f"Working on block {bb+1} of {gr.n_blocks}")
+        # print(f"Working on block {bb+1} of {gr.n_blocks}")
         _, data = gr.read_next_data_block()
         x = data[:, :, 0]
         y = data[:, :, 1]
