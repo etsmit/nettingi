@@ -45,7 +45,14 @@ class mitigateRFI:
 
         # default/hardcoded attributes
         self.in_dir = "/jetstor/scratch/rfimit/unmitigated/rawdata/"
+        try:
+            self.uf_flagrate = template_print_flagstats(
+                self.flags_all, True, self.verbose
+            ).get()
+        except:  # noqa: E722, S110
+            pass
         # verboseprint = print if self.verbose else lambda *a, **k: None
+        # self.mempool = cp.get_default_memory_pool()
 
     def run_all(self):
         # do all the rfi mitigation steps
@@ -202,6 +209,7 @@ class mitigateRFI:
             mu = pp.memory_info()
             if self.verbose:
                 print(f"Total RAM usage: {np.around((mu[0]/2.**30),2)} GB")
+                print(f"Total VRAM allocated: {mempool.used_bytes()/1e9} GB")
             # track flags
 
             _ = template_print_flagstats(flags_block, False, self.verbose)
@@ -262,9 +270,9 @@ class mitigateRFI:
             del regen_block, spect_block, flags_block
 
             bend = time.time()
-            # print(
-            #     f"GPU Mem Usage: {mempool.used_bytes()/1e9}/{mempool.total_bytes()/1e9} GB"
-            # )
+            print(
+                f"GPU Mem Usage: {mempool.used_bytes()/1e9}/{mempool.total_bytes()/1e9} GB"
+            )
             if self.verbose:
                 print(f"block duration: {np.around((bend-bstart)/60,2)}")
 
@@ -342,6 +350,7 @@ class mitigateRFI:
 
         # link final output raw file to srdp directory
         os.system(f"ln -s {self.outfile_raw_full} {self.output_mit_srdp_dir}")
+        os.system(f"touch {self.output_mit_srdp_dir}done")
 
         # umm... done?
         end_time = time.time()
@@ -447,3 +456,8 @@ class mitigateRFI:
             out = out + (f,)
 
         return out
+
+    def mitigation_done(self):
+        print(os.path.exists(self.outfile_raw_full))
+        print(self.outfile_raw_full)
+        return os.path.exists(self.outfile_raw_full)

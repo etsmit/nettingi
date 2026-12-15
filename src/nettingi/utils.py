@@ -649,3 +649,7 @@ def template_calc_std(data, m):
     out[:, :, 0] = np.nanstd(step1_p0, axis=2)
     out[:, :, 1] = np.nanstd(step1_p1, axis=2)
     return out
+
+
+def mitigation_done(mit_dir):
+    return os.path.exists(f"{mit_dir}/done")

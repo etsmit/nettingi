@@ -1,3 +1,4 @@
+import cupy as cp
 import numpy as np
 import scipy as sp
 import scipy.optimize
@@ -67,10 +68,11 @@ class rfi_swnorm(mitigateRFI):
 
     def swnorm_detection(self, data):
 
+        print(type(data))
         a = np.reshape(data, (data.shape[0], -1, self.m, data.shape[2]))
 
         # yippee, a scipy stats function for free, for me!
-        shap = sp.stats.shapiro(a.real, axis=2, nan_policy="omit")
+        shap = sp.stats.shapiro(a.real.get(), axis=2, nan_policy="omit")
         ptest = shap.pvalue
         stat = shap.statistic
 
@@ -79,4 +81,4 @@ class rfi_swnorm(mitigateRFI):
         flags_block[np.isnan(ptest)] = 1
         flags_block[ptest < self.alpha] = 1
 
-        return flags_block, ptest, stat
+        return cp.array(flags_block), ptest, stat
