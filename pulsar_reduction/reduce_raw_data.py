@@ -343,7 +343,6 @@ def do_search(
         newfilenm = "{basenm}_search_{num:04d}.fits".format(
             basenm=kwargs["basenm"], num=ii + 1
         )
-        print(newfilenm)
         cmd = f"mv {filenm} {newfilenm}"
         ret = execute(cmd, out=outfile, err=errfile)
         # NCHNOFFS is set to "*" by digifits, so we need to set it to zero
@@ -351,7 +350,7 @@ def do_search(
         with fits.open(newfilenm, "update") as f:
             f[-1].header["NCHNOFFS"] = 0
         # Make a filterbank file
-        cmd = "/data/rfimit/unmitigated/reduced/psrfits2fil.py --sumpols {newfilenm}"
+        cmd = f"./psrfits2fil.py --sumpols {newfilenm}"
         ret = execute(cmd, out=outfile, err=errfile)
 
     ### cmd = ("digifil -b {nbits} -d 4 -F {nchan}:D -D {dm} -K "
@@ -441,9 +440,7 @@ def do_search(
         baryv = get_baryv(i.RA, i.DEC, i.epoch, i.N * i.dt, obs=i.telescope)
     except FileNotFoundError:
         baryv = 0.0
-    cmd = (
-        f"ls *search*.fft | xargs -L 1 accelsearch -numharm 16 -zmax 50 -baryv {baryv} "
-    )
+    cmd = f"ls *search*.fft | xargs -L 1 accelsearch -ncpus 6 -numharm 16 -zmax 50 -baryv {baryv} "
     ret = execute(cmd, out=outfile, err=errfile)
 
     # Run single-pulse search on all time series ending in .dat
@@ -474,7 +471,7 @@ def do_search(
             Path(f"{basenm}_{gs}.accelcands").touch()
 
         # Create single-pulse plots for each group of time series
-        cmd = f"single_pulse_search.py -t 5.0 *{gs}_search*.singlepulse"
+        cmd = f"single_pulse_search.py -t 5.0 *{gs}*.singlepulse"
         ret = execute(cmd, out=outfile, err=errfile)
 
     # clean candidate lists
@@ -504,7 +501,13 @@ def do_search(
 
         cmd = (
             "prepfold -noxwin -timing {parfile} "
-            "{basenm}_bary_DM{dm:.2f}.dat".format(**kwargs)
+            "{basenm}_bary_mask_DM{dm:.2f}.dat".format(**kwargs)
+        )
+        ret = execute(cmd, out=outfile, err=errfile)
+
+        cmd = (
+            "prepfold -noxwin -timing {parfile} "
+            "{basenm}_bary_nomask_DM{dm:.2f}.dat".format(**kwargs)
         )
         ret = execute(cmd, out=outfile, err=errfile)
 
@@ -662,18 +665,25 @@ def do_fold(
     # Fold the raw data using dspsr
     if nchan is not None:
         cmd = (
-            "dspsr -t 8 -O {basenm}_fold -a psrfits -e fits -F {nchan}:D "
+            "dspsr -t 16 -O {basenm}_fold -a psrfits -e fits -F {nchan}:D "
             "-D {dm} -d 4 -b {nbin} -E {t2parfile} -A -nsub 1 -L 1.0 "
-            "-U 8192 {infiles}".format(**kwargs)
+            "-U 4096 {infiles}".format(**kwargs)
         )
     else:
         cmd = (
-            "dspsr -t 8 -O {basenm}_fold -a psrfits -e fits "
+            "dspsr -t 16 -O {basenm}_fold -a psrfits -e fits "
             "-D {dm} -d 4 -b {nbin} -E {t2parfile} -A -nsub 1 -L 1.0 "
-            "-U 8192 {infiles}".format(**kwargs)
+            "-U 4096 {infiles}".format(**kwargs)
         )
-    ret = execute(cmd, out=outfile, err=errfile)
-    cmd = "psredit -m -c freq=1500.0,rcvr:hand=-1,be:phase=-1,rcvr:sa=-45deg " "*fold*"
+    try:
+        print(cmd)
+        ret = execute(cmd, out=outfile, err=errfile)
+    except:  # noqa: E722
+        print(f"dspsr failed, moving on. Made {len(glob.glob('*fold*fits'))} files")
+    cmd = (
+        "psredit -m -c freq=1500.0,rcvr:hand=-1,be:phase=-1,rcvr:sa=-45deg "
+        "*fold*fits"
+    )
     ret = execute(cmd, out=outfile, err=errfile)
     cmd = "psradd -o {basenm}_fold_sum.fits -E {t2parfile} " "*fold_????.fits*".format(
         **kwargs

@@ -1,7 +1,8 @@
 import glob
 import os
 import sys
-from multiprocessing import JoinableQueue, Process, Queue
+
+# from multiprocessing import JoinableQueue, Process, Queue
 
 # dictionary of pulsar info
 # Epoch/RA is key, value is list with [par file name, DM, period]
@@ -17,8 +18,9 @@ patt = sys.argv[3]
 
 
 def bash(arg):
+    # os.sys(arg)
     try:
-        os.sys(arg)
+        os.system(arg)
     except:  # noqa: E722
         print(f"Can't execute {arg}")
 
@@ -27,25 +29,39 @@ def put_q(q, a):
     q.put(bash)
 
 
-my_q = JoinableQueue()
+# y_q = JoinableQueue()
 mp_list = []
+subdirs = []
 
 dirs = glob.glob(patt)
-for dir in dirs:
-    print(dir)
+for mydir in dirs:
+    subdir = [x[0] for x in os.walk(mydir)]
+    subdirs.append(subdir[1])
+    print(subdir[1])
 
 input("Directories OK?")
 
 
-for dir in dirs:
+for i, subdir in enumerate(subdirs):
+    print("======================================================================")
+    print(f"{i+1}/{len(subdirs)}")
+    os.chdir(subdir)
+    os.system("rm *fold*fits")
+    os.system("rm *cands")
+
     parfile, dm, per = psr_info[pulsar]
-    raw_filenm = ...
-    arg = f"python reduce_raw_data.py -o {basenm} -d {dm} -p {parfile} "
 
-    this_p = Process(target=bash, args=(arg,))
-    mp_list.append(this_p)
-    this_p.start()
+    raw_filenm = glob.glob("*.raw")[0]
+    arg = f"python reduce_raw_data.py -o {basenm} --no-zero-dm --no-topocentric --no-search -d {dm} -p {parfile} {raw_filenm}"
+    print(arg)
+    print(os.getcwd())
+    bash(arg)
+    os.chdir("../../")
+
+#     this_p = Process(target=bash, args=(arg,))
+#     mp_list.append(this_p)
+#     this_p.start()
 
 
-for mp in mp_list:
-    mp.join()
+# for mp in mp_list:
+#     mp.join()

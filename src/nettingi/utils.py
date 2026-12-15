@@ -336,8 +336,8 @@ def statistical_noise_fir(a, f, ts_factor):
     h = np.load(hfile)
     dec = cp.array(h[:: 2 * f.shape[0]])
     if ts_factor != 1:
-        pulse = np.ones((1, ts_factor, 1))
-        f = np.kron(f, pulse)
+        pulse = cp.ones((1, ts_factor, 1))
+        f = cp.kron(f, pulse)
     for pol in prange(f.shape[2]):
         for i in prange(f.shape[0]):
             # if ts_factor!=1:
@@ -354,7 +354,7 @@ def statistical_noise_fir(a, f, ts_factor):
             #            (a[i,tb*SK_M:(tb+1)*SK_M,pol].imag) = noise_filter(0,std_imag,SK_M,dec)
 
             # else:
-            bad_data_size = np.count_nonzero(f[i, :, pol])
+            bad_data_size = int(cp.count_nonzero(f[i, :, pol]))
             if bad_data_size > 0:
                 # print(bad_data_size)
                 std_real, std_imag = adj_chan_good_data(a[:, :, pol], f[:, :, pol], i)
@@ -403,9 +403,9 @@ def adj_chan_good_data(a, f, c):
     adj_chans = np.array(adj_chans, dtype=np.uint32)
 
     # set up array of unflagged data and populate it with any unflagged data from adj_chans channels
-    good_data = np.empty(0, dtype=np.complex64)
+    good_data = cp.empty(0, dtype=np.complex64)
     # print(a.shape,f.shape)
-    good_data = np.append(good_data, a[adj_chans, :][f[adj_chans, :] == 0])
+    good_data = cp.append(good_data, a[adj_chans, :][f[adj_chans, :] == 0])
 
     adj = 1
     # keep looking for data in adjacent channels if good_data empty
@@ -413,17 +413,17 @@ def adj_chan_good_data(a, f, c):
     while good_data.size == 0:
         adj += 1
         if c - adj >= 0:
-            good_data = np.append(good_data, a[c - adj, :][f[c - adj, :] == 0])
+            good_data = cp.append(good_data, a[c - adj, :][f[c - adj, :] == 0])
         if c + adj < a.shape[0]:
-            good_data = np.append(good_data, a[c + adj, :][f[c + adj, :] == 0])
+            good_data = cp.append(good_data, a[c + adj, :][f[c + adj, :] == 0])
         # if we go 8% of the spectrum away, give up and give flagged data from same channel
         failed += 1
         if adj >= int(a.shape[0] * 0.08):
             good_data = a[c, :]
             break
 
-    std_real = np.std(good_data.real)
-    std_imag = np.std(good_data.imag)
+    std_real = int(cp.std(good_data.real))
+    std_imag = int(cp.std(good_data.imag))
 
     return std_real, std_imag
 
@@ -649,3 +649,7 @@ def template_calc_std(data, m):
     out[:, :, 0] = np.nanstd(step1_p0, axis=2)
     out[:, :, 1] = np.nanstd(step1_p1, axis=2)
     return out
+
+
+def mitigation_done(mit_dir):
+    return os.path.exists(f"{mit_dir}/done")
